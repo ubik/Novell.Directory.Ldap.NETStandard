@@ -95,8 +95,7 @@ namespace Novell.Directory.Ldap
             string[] auxiliary, string[] required, string[] optional, string[] precluded)
             : base(LdapSchema.SchemaTypeNames[LdapSchema.Ditcontent])
         {
-            this.names = new string[names.Length];
-            names.CopyTo(this.names, 0);
+            this.names = [.. names];
             Oid = oid;
             Description = description;
             Obsolete = obsolete;
@@ -125,8 +124,7 @@ namespace Novell.Directory.Ldap
 
                 if (parser.Names != null)
                 {
-                    names = new string[parser.Names.Length];
-                    parser.Names.CopyTo(names, 0);
+                    names = [.. parser.Names];
                 }
 
                 if (parser.Id != null)
@@ -141,34 +139,29 @@ namespace Novell.Directory.Ldap
 
                 if (parser.Auxiliary != null)
                 {
-                    AuxiliaryClasses = new string[parser.Auxiliary.Length];
-                    parser.Auxiliary.CopyTo(AuxiliaryClasses, 0);
+                    AuxiliaryClasses = [.. parser.Auxiliary];
                 }
 
                 if (parser.Required != null)
                 {
-                    RequiredAttributes = new string[parser.Required.Length];
-                    parser.Required.CopyTo(RequiredAttributes, 0);
+                    RequiredAttributes = [.. parser.Required];
                 }
 
                 if (parser.Optional != null)
                 {
-                    OptionalAttributes = new string[parser.Optional.Length];
-                    parser.Optional.CopyTo(OptionalAttributes, 0);
+                    OptionalAttributes = [.. parser.Optional];
                 }
 
                 if (parser.Precluded != null)
                 {
-                    PrecludedAttributes = new string[parser.Precluded.Length];
-                    parser.Precluded.CopyTo(PrecludedAttributes, 0);
+                    PrecludedAttributes = [.. parser.Precluded];
                 }
 
                 Obsolete = parser.Obsolete;
                 var qualifiers = parser.Qualifiers;
-                AttributeQualifier attrQualifier;
                 while (qualifiers.MoveNext())
                 {
-                    attrQualifier = (AttributeQualifier)qualifiers.Current;
+                    var attrQualifier = (AttributeQualifier)qualifiers.Current;
                     SetQualifier(attrQualifier.Name, attrQualifier.Values);
                 }
 
@@ -185,7 +178,7 @@ namespace Novell.Directory.Ldap
         /// <returns>
         ///     The list of allowed auxiliary classes.
         /// </returns>
-        public string[] AuxiliaryClasses { get; } = {string.Empty };
+        public string[] AuxiliaryClasses { get; } = [string.Empty];
 
         /// <summary>
         ///     Returns the list of additional required attributes for an entry
@@ -194,7 +187,7 @@ namespace Novell.Directory.Ldap
         /// <returns>
         ///     The list of additional required attributes.
         /// </returns>
-        public string[] RequiredAttributes { get; } = {string.Empty };
+        public string[] RequiredAttributes { get; } = [string.Empty];
 
         /// <summary>
         ///     Returns the list of additional optional attributes for an entry
@@ -203,7 +196,7 @@ namespace Novell.Directory.Ldap
         /// <returns>
         ///     The list of additional optional attributes.
         /// </returns>
-        public string[] OptionalAttributes { get; } = {string.Empty };
+        public string[] OptionalAttributes { get; } = [string.Empty];
 
         /// <summary>
         ///     Returns the list of precluded attributes for an entry controlled by
@@ -212,7 +205,7 @@ namespace Novell.Directory.Ldap
         /// <returns>
         ///     The list of precluded attributes.
         /// </returns>
-        public string[] PrecludedAttributes { get; } = {string.Empty };
+        public string[] PrecludedAttributes { get; } = [string.Empty];
 
         /// <summary>
         ///     Returns a string in a format suitable for directly adding to a
@@ -224,38 +217,28 @@ namespace Novell.Directory.Ldap
         protected override string FormatString()
         {
             var valueBuffer = new StringBuilder("( ");
-            string token;
 
-            if ((token = Id) != null)
+            if (Id != null)
             {
-                valueBuffer.Append(token);
+                valueBuffer.Append(Id);
             }
 
-            var strArray = Names;
-            if (strArray != null)
+            if (Names != null)
             {
                 valueBuffer.Append(" NAME ");
-                if (strArray.Length == 1)
+                if (Names.Length == 1)
                 {
-                    valueBuffer.Append("'" + strArray[0] + "'");
+                    valueBuffer.Append($"'{Names[0]}'");
                 }
                 else
                 {
-                    valueBuffer.Append("( ");
-
-                    for (var i = 0; i < strArray.Length; i++)
-                    {
-                        valueBuffer.Append(" '" + strArray[i] + "'");
-                    }
-
-                    valueBuffer.Append(" )");
+                    valueBuffer.Append($"( '{string.Join("' '", Names)}' )");
                 }
             }
 
-            if ((token = Description) != null)
+            if (Description != null)
             {
-                valueBuffer.Append(" DESC ");
-                valueBuffer.Append("'" + token + "'");
+                valueBuffer.Append($" DESC '{Description}'");
             }
 
             if (Obsolete)
@@ -263,131 +246,75 @@ namespace Novell.Directory.Ldap
                 valueBuffer.Append(" OBSOLETE");
             }
 
-            if ((strArray = AuxiliaryClasses) != null)
+            if (AuxiliaryClasses != null)
             {
                 valueBuffer.Append(" AUX ");
-                if (strArray.Length > 1)
+                if (AuxiliaryClasses.Length > 1)
                 {
-                    valueBuffer.Append("( ");
+                    valueBuffer.Append($"( {string.Join(" $ ", AuxiliaryClasses)} )");
                 }
-
-                for (var i = 0; i < strArray.Length; i++)
+                else if (AuxiliaryClasses.Length == 1)
                 {
-                    if (i > 0)
-                    {
-                        valueBuffer.Append(" $ ");
-                    }
-
-                    valueBuffer.Append(strArray[i]);
-                }
-
-                if (strArray.Length > 1)
-                {
-                    valueBuffer.Append(" )");
+                    valueBuffer.Append(AuxiliaryClasses[0]);
                 }
             }
 
-            if ((strArray = RequiredAttributes) != null)
+            if (RequiredAttributes != null)
             {
                 valueBuffer.Append(" MUST ");
-                if (strArray.Length > 1)
+                if (RequiredAttributes.Length > 1)
                 {
-                    valueBuffer.Append("( ");
+                    valueBuffer.Append($"( {string.Join(" $ ", RequiredAttributes)} )");
                 }
-
-                for (var i = 0; i < strArray.Length; i++)
+                else if (RequiredAttributes.Length == 1)
                 {
-                    if (i > 0)
-                    {
-                        valueBuffer.Append(" $ ");
-                    }
-
-                    valueBuffer.Append(strArray[i]);
-                }
-
-                if (strArray.Length > 1)
-                {
-                    valueBuffer.Append(" )");
+                    valueBuffer.Append(RequiredAttributes[0]);
                 }
             }
 
-            if ((strArray = OptionalAttributes) != null)
+            if (OptionalAttributes != null)
             {
                 valueBuffer.Append(" MAY ");
-                if (strArray.Length > 1)
+                if (OptionalAttributes.Length > 1)
                 {
-                    valueBuffer.Append("( ");
+                    valueBuffer.Append($"( {string.Join(" $ ", OptionalAttributes)} )");
                 }
-
-                for (var i = 0; i < strArray.Length; i++)
+                else if (OptionalAttributes.Length == 1)
                 {
-                    if (i > 0)
-                    {
-                        valueBuffer.Append(" $ ");
-                    }
-
-                    valueBuffer.Append(strArray[i]);
-                }
-
-                if (strArray.Length > 1)
-                {
-                    valueBuffer.Append(" )");
+                    valueBuffer.Append(OptionalAttributes[0]);
                 }
             }
 
-            if ((strArray = PrecludedAttributes) != null)
+            if (PrecludedAttributes != null)
             {
                 valueBuffer.Append(" NOT ");
-                if (strArray.Length > 1)
+                if (PrecludedAttributes.Length > 1)
                 {
-                    valueBuffer.Append("( ");
+                    valueBuffer.Append($"( {string.Join(" $ ", PrecludedAttributes)} )");
                 }
-
-                for (var i = 0; i < strArray.Length; i++)
+                else if (PrecludedAttributes.Length == 1)
                 {
-                    if (i > 0)
-                    {
-                        valueBuffer.Append(" $ ");
-                    }
-
-                    valueBuffer.Append(strArray[i]);
-                }
-
-                if (strArray.Length > 1)
-                {
-                    valueBuffer.Append(" )");
+                    valueBuffer.Append(PrecludedAttributes[0]);
                 }
             }
 
-            IEnumerator en;
-            if ((en = QualifierNames) != null)
+            if (QualifierNames != null)
             {
-                string qualName;
-                string[] qualValue;
-                while (en.MoveNext())
+                var qualifiers = QualifierNames;
+                while (qualifiers.MoveNext())
                 {
-                    qualName = (string)en.Current;
-                    valueBuffer.Append(" " + qualName + " ");
-                    if ((qualValue = GetQualifier(qualName)) != null)
+                    var qualName = (string)qualifiers.Current;
+                    valueBuffer.Append($" {qualName} ");
+                    var qualValue = GetQualifier(qualName);
+                    if (qualValue != null)
                     {
                         if (qualValue.Length > 1)
                         {
-                            valueBuffer.Append("( ");
+                            valueBuffer.Append($"( '{string.Join("' '", qualValue)}' )");
                         }
-
-                        for (var i = 0; i < qualValue.Length; i++)
+                        else if (qualValue.Length == 1)
                         {
-                            if (i > 0)
-                            {
-                                valueBuffer.Append(" ");
-                            }
-
-                            valueBuffer.Append("'" + qualValue[i] + "'");
-                        }
-
-                        if (qualValue.Length > 1)
-                        {
-                            valueBuffer.Append(" )");
+                            valueBuffer.Append($"'{qualValue[0]}'");
                         }
                     }
                 }
